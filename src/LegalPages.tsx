@@ -7,6 +7,13 @@ export function PublicFooter() {
     <span>Private by design · Share only with the people you choose</span>
     <nav aria-label="Legal and support">
       <a href={APP_STORE_URL} target="_blank" rel="noreferrer">App Store</a>
+      <a href="/birthday-wishlist">Birthday wishlist</a>
+      <a href="/holiday-wishlist">Holiday wishlist</a>
+      <a href="/wedding-registry">Wedding registry</a>
+      <a href="/baby-shower-registry">Baby shower registry</a>
+      <a href="/family-gift-lists">Family gift lists</a>
+      <a href="/save-for-later">Save products from any store</a>
+      <a href="/event-registry">A registry for your event</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <a href="/support">Support</a>
@@ -18,7 +25,22 @@ export function PublicFooter() {
 }
 
 export function LegalPage({ page }: { page: PublicPage }) {
-  const content = page === 'privacy' ? <Privacy /> : page === 'terms' ? <Terms /> : page === 'support' ? <Support /> : page === 'account-deletion' ? <AccountDeletion /> : page === 'safety' ? <Safety /> : <Press />
+  const occasion = occasions.find(entry => entry.route === page)
+  const content = occasion ? <main className="legal-page">
+    <div className="legal-intro">
+      <p className="eyebrow">Free wishlist from any store</p>
+      <h1>{occasion.title}</h1>
+      <p>{occasion.tip}</p>
+      <a className="primary" href={`/login?signup=1&utm_campaign=${occasion.route}`}>Create a free list</a>
+    </div>
+    <section>
+      <h2>Can guests use the list without an account?</h2>
+      <p>Yes. Send a guest link by text or email. Guests can open it in a browser and claim gifts without showing you what they chose.</p>
+      <h2>What’s included for free?</h2>
+      <p>Create up to three active lists, add unlimited wishes and share them for free. {occasion.pro}</p>
+      <a className="secondary" href={APP_STORE_URL}>Get Hushful on the App Store</a>
+    </section>
+  </main> : page === 'privacy' ? <Privacy /> : page === 'terms' ? <Terms /> : page === 'support' ? <Support /> : page === 'account-deletion' ? <AccountDeletion /> : page === 'safety' ? <Safety /> : <Press />
   return <div className="public-shell">
     <header className="public-header">
       <a className="public-logo" href="/" aria-label="Hushful home"><span><Sparkles /></span><strong>hushful</strong></a>
@@ -108,3 +130,13 @@ function Press() {
     <section><h2>Press contact</h2><p>For interviews, product information, review access, or brand assets, submit a general feedback claim from a signed-in Hushful account.</p></section>
   </main>
 }
+
+const occasions = [
+  { route: 'event-registry', title: 'A registry for your event', tip: 'Pick a theme for a housewarming or celebration. Mix gifts from different shops and share one link with your guests.', pro: 'Add a cash fund in Pro for guests who prefer to contribute to an experience.' },
+  { route: 'save-for-later', title: 'Save products from any store', tip: 'On iPhone, tap Share in Safari and choose Hushful. Check the imported details, choose a wishlist and tap Add. You can also paste links by hand.', pro: 'Get unlimited lists with Pro to organize every project.' },
+  { route: 'family-gift-lists', title: 'Family gift lists', tip: 'Give grandparents and siblings one place to check sizes and claim gifts. Keep surprises hidden from the list owner and avoid buying the same toy twice.', pro: 'Use Pro to archive last year’s lists.' },
+  { route: 'birthday-wishlist', title: 'Birthday wishlist', tip: 'Give friends a few ideas at different prices. Include the exact size or color so nobody has to ask and spoil the surprise.', pro: 'Set an annual reminder with Pro and reuse the list next year.' },
+  { route: 'holiday-wishlist', title: 'Holiday wishlist', tip: 'Make a separate list for each person you shop for. Share the right link with each side of the family so everyone can coordinate gifts privately.', pro: 'Use Pro budgets to keep track of spending by recipient.' },
+  { route: 'wedding-registry', title: 'Wedding registry', tip: 'Combine kitchen essentials, linens and experiences from different stores. Add quantities for place settings so guests can split a set.', pro: 'Add a cash fund with Pro and link to your preferred contribution service.' },
+  { route: 'baby-shower-registry', title: 'Baby shower registry', tip: 'Group essentials for the first few months on one list. Include diaper sizes, preferred brands and how many packs you need.', pro: 'Keep a copy with Pro to reuse for another shower.' },
+]

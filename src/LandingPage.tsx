@@ -65,7 +65,7 @@ export function LandingPage() {
       </section>
       <section className="landing-free" aria-labelledby="free-title">
         <div><p className="eyebrow">Start with Hushful Free</p><h2 id="free-title">Your first list starts here.</h2><p>Three active lists, unlimited wishes, sharing, collaboration, and private gift coordination. Free.</p><ul><li><Check aria-hidden="true" /> Ideas from any store</li><li><Link2 aria-hidden="true" /> Share with people who don’t have the app</li><li><LockKeyhole aria-hidden="true" /> Keep gift claims a secret</li></ul><SignupLink /><p className="landing-reassurance">Use it in your browser. No download required.</p></div>
-        <aside><h3>Need more later?</h3><p>Hushful Pro adds unlimited active lists, recurring occasions, and cash funds. It’s an optional lifetime upgrade purchased in the iOS app. No subscription.</p><p>You don’t need Pro to share your list or coordinate gifts.</p></aside>
+        <aside><h3>One purchase. No subscriptions. Every occasion.</h3><p>Hushful Pro adds unlimited active lists, recurring occasions, and cash funds. It’s an optional lifetime upgrade purchased in the iOS app. No subscription.</p><p>You don’t need Pro to share your list or coordinate gifts.</p></aside>
       </section>
       <section className="landing-faq" aria-labelledby="faq-title"><h2 id="faq-title">A few things you might be wondering</h2>
         <details><summary>Is Hushful free?</summary><p>Yes. Free accounts include up to three active lists, unlimited wishes, sharing, collaboration, and gift coordination. No credit card is needed. Pro is an optional one-time purchase for additional features.</p></details>

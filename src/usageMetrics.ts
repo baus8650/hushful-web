@@ -22,9 +22,10 @@ export function privacySignal() { return navigator.doNotTrack === '1' || (naviga
 export function usagePreference(): string | null { try { return localStorage.getItem(key) } catch { return 'no' } }
 export function chooseUsage(value: boolean) { try { localStorage.setItem(key, value ? 'yes' : 'no'); localStorage.removeItem('hushful.metrics.visitor') } catch { /* storage unavailable */ } if (!value) { session = undefined; try { sessionStorage.removeItem('hushful.usage-session') } catch { /* storage unavailable */ } }
   if (currentPage) trackUsage(currentPage.path, 'page_view', true) }
-export type FunnelEvent = 'wishlist_created' | 'item_added' | 'share_link_created' | 'share_sheet_requested' | 'shared_list_view' | 'signup_cta_clicked' | 'pro_viewed'
+export type FunnelEvent = 'guest_registration' | 'guest_claimed' | 'wishlist_created' | 'item_added' | 'share_link_created' | 'share_sheet_requested' | 'shared_list_view' | 'signup_cta_clicked' | 'pro_viewed'
 export function trackFunnel(kind: FunnelEvent, path: '/app/home' | '/app/wishlist' | '/share') {
   if (usageExcluded() || privacySignal() || usagePreference() === 'no') return
+  if ((kind === 'guest_registration' || kind === 'guest_claimed') && usagePreference() !== 'yes') return
   let token: string | null = null
   try { token = authStorage.get() } catch { /* storage unavailable */ }
   void api.trackUsage({ id: crypto.randomUUID(), source: 'web', kind, path, consented: true }, token).catch(() => undefined)

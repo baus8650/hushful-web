@@ -13,7 +13,7 @@ test('browser exclusion stops all events and survives a collector reload', async
     document: { value: { referrer: '' }, configurable: true }, location: { value: { search: '' }, configurable: true },
     fetch: { value: async (url,options) => { sent.push({url,...options}); return new Response(null,{status:204}) }, configurable: true },
   })
-  const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', environments: { client: { dev: { createEnvironment: (name,config) => new DevEnvironment(name,config,{ hot: false }) } } } })
+  const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', environments: { client: { dev: { createEnvironment: (name,config) => new DevEnvironment(name,config,{ hot: false }) } } } })
   try {
     const collector = await server.ssrLoadModule('/src/usageMetrics.ts')
     collector.setUsageExcluded(true)

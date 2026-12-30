@@ -185,6 +185,7 @@ function OnboardingGuidedList({ token, finish }: { token: string; finish: () => 
 }
 
 function GuestShareScreen({ shareToken }: { shareToken: string }) {
+  const [claimedItem, setClaimedItem] = useState<string | null>(null)
   const storageKey = `hushful.guest.viewer.${shareToken}`
   const [share, setShare] = useState<ShareViewResponse['wishlist'] | null>(null)
   const [viewerToken, setViewerToken] = useState(() => sessionStorage.getItem(storageKey) || '')
@@ -252,6 +253,8 @@ function GuestShareScreen({ shareToken }: { shareToken: string }) {
     if (!viewerToken) return
     try {
       const updated = await api.updateSharedItem(shareToken, itemId, viewerToken, body)
+      if (!signedIn && (body.purchasedQuantity ?? 0) > 0) trackFunnel('guest_claimed', '/share')
+      if (body.purchasedQuantity !== undefined) setClaimedItem(body.purchasedQuantity > 0 ? itemId : null)
       setRows((all) => all.map((row) => row.item.id === itemId ? updated : row))
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to update this wish.'); void load() }
   }
@@ -270,12 +273,17 @@ function GuestShareScreen({ shareToken }: { shareToken: string }) {
   return <main className="page detail-page shared-detail guest-shared-detail">
     <header className="page-heading"><div><Logo compact /><p className="eyebrow">Shared by {share?.sharedByName || 'Someone'}</p><h1>{share?.title}</h1><p>No account is needed. Claims and notes stay hidden from the list owner.</p></div><div className="heading-actions"><button className="secondary" onClick={() => void load()}><RefreshCw /> Refresh</button>{viewerToken && <button className="icon-button danger" aria-label="Report shared list" onClick={() => void reportGuestList()}><CircleAlert /></button>}</div></header>
     {error && <p className="auth-error" role="alert">{error}</p>}
+    {claimedItem && !signedIn && <aside className="pro-plan" role="status">
+      <strong>Gift claimed. Your choice stays hidden from the list owner.</strong>
+      <a className="secondary" href="/login?signup=1&utm_campaign=guest_claim" referrerPolicy="no-referrer" onClick={() => trackFunnel('signup_cta_clicked', '/share')}>Make a free list to share back</a>
+      <button type="button" onClick={() => setClaimedItem(null)}>Keep shopping</button>
+    </aside>}
     <PriceFilter minimum={minimumPrice} maximum={maximumPrice} setMinimum={setMinimumPrice} setMaximum={setMaximumPrice} sort={sort} setSort={setSort} />
-    <aside className="pro-plan" aria-label="Create your own wishlist">
+    {(!claimedItem || signedIn) && <aside className="pro-plan" aria-label="Create your own wishlist">
       <strong>{signedIn ? 'Open your Hushful lists' : 'Make your own wishlist with Hushful'}</strong>
-      <p className="muted">Save gift ideas and share them when you’re ready.</p>
+      <p className="muted">Save your own gift ideas, then send {share?.sharedByName || 'your friend'} a link back. You choose who receives it.</p>
       <a className="secondary" href={signedIn ? '/' : '/login?signup=1&utm_campaign=shared_wishlist'} referrerPolicy="no-referrer" onClick={() => { if (!signedIn) trackFunnel('signup_cta_clicked', '/share') }}>{signedIn ? 'Open Hushful' : 'Create a Hushful account'} <ChevronRight /></a>
-    </aside>
+    </aside>}
     {rows.length ? visibleRows.length ? <div className="items-grid">{visibleRows.map((row) => <SharedItemCard key={row.item.id} row={{ ...row, item: { ...row.item, currencyCode: row.item.currencyCode || share?.currencyCode } }} viewerToken={viewerToken || undefined} chooseQuantity={(quantity) => quantity === 0 ? void update(row.item.id, { purchasedQuantity: 0 }) : setIdentity({ itemId: row.item.id, purchasedQuantity: quantity })} editNote={(note) => setNoteItem({ itemId: row.item.id, note: note?.note, displayName: note?.authorDisplayName, shareName: Boolean(note?.authorDisplayName) })} removeNote={() => void update(row.item.id, { note: '', shareName: false })} />)}</div> : <EmptyState icon={<Gift />} title="No wishes match this price filter" text="Try a wider range or clear the filter." /> : <EmptyState icon={<Gift />} title="There’s nothing here yet" text="Check back after the list owner adds a wish." />}
     {viewerToken && <DiscussionPanel shareToken={shareToken} viewerToken={viewerToken} mentionCandidates={mentionCandidates} defaultName="" onError={discussionError} />}
     {identity && <IdentityModal close={() => setIdentity(null)} continueWith={(displayName, shareName) => { void update(identity.itemId, { purchasedQuantity: identity.purchasedQuantity, displayName, shareName }); setIdentity(null) }} />}
@@ -299,6 +307,7 @@ function AuthScreen({ onAuthenticated, onError, analytics = false, swapInvitatio
   const [adminFactor, setAdminFactor] = useState('')
   const [pendingGoogleCredential, setPendingGoogleCredential] = useState('')
   const register = mode === 'register'
+  const fromGift = ['guest_claim', 'shared_wishlist'].includes(new URLSearchParams(window.location.search).get('utm_campaign') ?? '')
   async function submit(e: FormEvent) {
     e.preventDefault(); setFormError('')
     if (register && !termsAccepted) {
@@ -322,6 +331,8 @@ function AuthScreen({ onAuthenticated, onError, analytics = false, swapInvitatio
       }
       if (register) {
         const response = await api.register(email, password, name.trim(), CURRENT_TERMS_VERSION, ageConfirmed)
+        const campaign = new URLSearchParams(window.location.search).get('utm_campaign')
+        if (campaign === 'guest_claim' || campaign === 'shared_wishlist') trackFunnel('guest_registration', '/share')
         setPendingVerificationEmail(response.email)
         setMessage('We sent a verification link to your email. Open it to finish creating your account.')
       } else {
@@ -345,7 +356,8 @@ function AuthScreen({ onAuthenticated, onError, analytics = false, swapInvitatio
     <div className="auth-brand"><Logo /><p>All the wishes.<br />None of the spoilers.</p></div>
     <section className="auth-card">
       <div className="eyebrow">{pendingVerificationEmail ? 'One more step' : mode === 'forgot' ? 'Account recovery' : register ? 'A fresh start' : 'Welcome back'}</div>
-      <h1>{pendingVerificationEmail ? 'Check your email' : mode === 'forgot' ? 'Reset your password' : register ? 'Create your account' : analytics ? 'Sign in to analytics' : 'Sign in to Hushful'}</h1>
+      {register && fromGift && !pendingVerificationEmail && <p>Start with a free private list. Add ideas from any store, then send your friend a link when you’re ready. Nothing is shared automatically.</p>}
+      <h1>{pendingVerificationEmail ? 'Check your email' : mode === 'forgot' ? 'Reset your password' : register ? (fromGift ? 'Make a wishlist to share back' : 'Create your account') : analytics ? 'Sign in to analytics' : 'Sign in to Hushful'}</h1>
       <p className="muted">{pendingVerificationEmail ? `We sent a secure verification link to ${pendingVerificationEmail}. Open it to finish creating your account.` : mode === 'forgot' ? 'Enter your email and we’ll send you a secure reset link.' : swapInvitation ? 'Sign in or create a Hushful account to join the swap. Your invitation will be waiting after account setup.' : register ? 'Keep every thoughtful idea in one calm place.' : analytics ? 'Use your Hushful administrator account to open the dashboard.' : 'Your wishlists are waiting for you.'}</p>
       {pendingVerificationEmail ? <div className="stack-form">
         {message && <p className="auth-message" role="status">{message}</p>}

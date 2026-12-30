@@ -22,7 +22,7 @@ Vite proxies `/v1` to the production WishlistAPI during development. To use anot
 npm run build
 ```
 
-The production host should serve `dist/` and serve existing files and directories first, and rewrite unknown routes (including `/share/:token`) to `app.html`. The included `_redirects` file configures this for hosts that support it. Do not rewrite every request to `index.html`, because that would bypass the generated public pages and serve homepage metadata on guest routes.
+The production host should serve `dist/` and serve existing files and directories first, rewrite `/share/:token` to `guest.html`, and rewrite other unknown routes to `app.html`. The included `_redirects` file configures this for hosts that support it. Do not rewrite every request to `index.html`, because that would bypass the generated public pages and serve homepage metadata on guest routes.
 
 For an Android release deployment, generate the App Links file from the certificate shown under Google Play Console → App integrity → App signing:
 
@@ -46,7 +46,7 @@ The build prerenders the homepage and all public information pages as HTML, with
 
 After deployment:
 
-1. Verify `/`, `/support`, and `/press` return their own HTML with readable content before JavaScript runs. Verify `/login` and `/share/example` use the noindex app shell.
+1. Verify `/`, `/support`, and `/press` return their own HTML with readable content before JavaScript runs. Verify `/login` and `/share/example` use separate noindex shells and the share preview contains only generic Hushful branding.
 2. Add the domain to Google Search Console and verify ownership (usually through a DNS TXT record). Submit `https://www.hushful-app.com/sitemap.xml`, inspect the homepage, and request indexing.
 3. Submit the same sitemap to Bing Webmaster Tools.
 4. Monitor indexing and search queries. Indexing and rankings are determined by search engines and are not immediate.

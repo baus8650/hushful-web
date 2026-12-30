@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const origin = 'https://www.hushful-app.com'
-const routes = ['', 'press', 'support', 'privacy', 'terms', 'account-deletion', 'safety']
+const routes = ['', 'event-registry', 'save-for-later', 'family-gift-lists', 'birthday-wishlist', 'holiday-wishlist', 'wedding-registry', 'baby-shower-registry', 'press', 'support', 'privacy', 'terms', 'account-deletion', 'safety']
 test('public pages contain crawlable content and their own canonical URLs', async () => {
   const titles = new Set()
   for (const route of routes) {
@@ -30,7 +30,7 @@ test('account and guest fallback is noindex and does not include homepage conten
     assert.match(html, /<div id="root"><\/div>/)
     assert.ok(!html.includes('Your wishlist. Shared with anyone.'))
   }
-  assert.equal(await readFile('dist/_redirects', 'utf8'), '/baby-wishlist / 301\n/* /app.html 200\n')
+  assert.equal(await readFile('dist/_redirects', 'utf8'), '/baby-wishlist / 301\n/share/* /guest.html 200\n/* /app.html 200\n')
 })
 test('sitemap lists public pages only and robots advertises it', async () => {
   const sitemap = await readFile('dist/sitemap.xml', 'utf8')
@@ -46,4 +46,13 @@ test('homepage presents a range of occasions without singling out a holiday', as
   for (const occasion of ['Birthdays', 'Holidays', 'Wedding registries', 'Baby showers']) assert.ok(home.includes(occasion))
   assert.ok(!home.includes('Christmas'))
   assert.ok(!home.includes('/baby-wishlist'))
+})
+
+test('shared links use a generic preview without list data', async () => {
+  const html = await readFile('dist/guest.html', 'utf8')
+  assert.match(html, /noindex, nofollow/)
+  assert.match(html, /og:title" content="A wishlist on Hushful"/)
+  assert.ok(html.includes(origin + '/images/hushful.png'))
+  assert.ok(!html.includes('/share/'))
+  assert.match(html, /<div id="root"><\/div>/)
 })
