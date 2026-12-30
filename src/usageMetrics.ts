@@ -4,7 +4,7 @@ import { api } from './api'
 export type UsageDimension = { name: string; count: number }
 export type UsageDay = { date: string; pageViews: number; appOpens: number; appStoreClicks: number; newAccounts: number; recordedUpdates: number }
 export type UsageVisit = { id: string; date: string; source: string; kind: string; path: string; consented: boolean; country?: string; region?: string; city?: string; device?: string; browser?: string; os?: string; version?: string; language?: string; timezone?: string; referrer?: string; campaign?: string }
-export type UsageDashboard = { locationDiagnostics?: { databaseAvailable: boolean; trustedProxyEnabled: boolean; eventsWithCity: number }; days: number; pageViews: number; appOpens: number; appStoreClicks: number; consentedSessions: number; detailedEvents: number; newAccounts: number; recordedUpdates: number; daily: UsageDay[]; countries: UsageDimension[]; cities: UsageDimension[]; devices: UsageDimension[]; browsers: UsageDimension[]; operatingSystems: UsageDimension[]; referrers: UsageDimension[]; pages: UsageDimension[]; campaigns: UsageDimension[]; timezones: UsageDimension[]; recent: UsageVisit[] }
+export type UsageDashboard = { retention?: { day: number; eligible: number; returned: number }[]; funnel?: UsageDimension[]; locationDiagnostics?: { databaseAvailable: boolean; trustedProxyEnabled: boolean; eventsWithCity: number }; days: number; pageViews: number; appOpens: number; appStoreClicks: number; consentedSessions: number; detailedEvents: number; newAccounts: number; recordedUpdates: number; daily: UsageDay[]; countries: UsageDimension[]; cities: UsageDimension[]; devices: UsageDimension[]; browsers: UsageDimension[]; operatingSystems: UsageDimension[]; referrers: UsageDimension[]; pages: UsageDimension[]; campaigns: UsageDimension[]; timezones: UsageDimension[]; recent: UsageVisit[] }
 const key = 'hushful.usage-consent.v1'
 const exclusionKey = 'hushful.usage-excluded.v1'
 export function usageExclusionConfigured() { try { return localStorage.getItem(exclusionKey) !== null } catch { return true } }
@@ -22,6 +22,13 @@ export function privacySignal() { return navigator.doNotTrack === '1' || (naviga
 export function usagePreference(): string | null { try { return localStorage.getItem(key) } catch { return 'no' } }
 export function chooseUsage(value: boolean) { try { localStorage.setItem(key, value ? 'yes' : 'no'); localStorage.removeItem('hushful.metrics.visitor') } catch { /* storage unavailable */ } if (!value) { session = undefined; try { sessionStorage.removeItem('hushful.usage-session') } catch { /* storage unavailable */ } }
   if (currentPage) trackUsage(currentPage.path, 'page_view', true) }
+export type FunnelEvent = 'wishlist_created' | 'item_added' | 'share_link_created' | 'share_sheet_requested' | 'shared_list_view' | 'signup_cta_clicked' | 'pro_viewed'
+export function trackFunnel(kind: FunnelEvent, path: '/app/home' | '/app/wishlist' | '/share') {
+  if (usageExcluded() || privacySignal() || usagePreference() === 'no') return
+  let token: string | null = null
+  try { token = authStorage.get() } catch { /* storage unavailable */ }
+  void api.trackUsage({ id: crypto.randomUUID(), source: 'web', kind, path, consented: true }, token).catch(() => undefined)
+}
 export function trackUsage(path: string, kind: 'page_view' | 'app_store_click' = 'page_view', updateConsent = false) {
   if (usageExcluded()) return
   const safePath = kind === 'app_store_click' && currentPage ? currentPage.path : safeUsagePath(path), eventKey = `${kind}:${safePath}`, now = Date.now()

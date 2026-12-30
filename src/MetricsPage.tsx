@@ -47,6 +47,16 @@ export function MetricsPage({ token, logout }: { token: string; logout: () => vo
       <p className="analytics-range">{data.daily[0] && dateLabel(data.daily[0].date)} – {data.daily.at(-1) && dateLabel(data.daily.at(-1)!.date)} · UTC · Today is still in progress</p>
       {section === 'overview' && <>
         <div className="analytics-kpis">{(Object.keys(metricLabels) as TrafficMetric[]).map(key => <MetricCard key={key} title={metricLabels[key]} value={data[key]} comparison={weeklyComparison(data.daily,key)} selected={metric === key} onClick={() => setMetric(key)} />)}<article className="analytics-kpi"><span>Opted-in sessions</span><strong>{number(data.consentedSessions)}</strong><small>Across web and iOS</small></article></div>
+        {data.retention && <section className="analytics-card">
+          <h2>iOS return rate</h2>
+          <p className="hint">Opted-in installations returning on the exact UTC day. Use 90 days to include day 30 cohorts.</p>
+          {data.retention.map(row => <p key={row.day}>Day {row.day} · {row.eligible ? `${(100 * row.returned / row.eligible).toFixed(1)}% (${row.returned}/${row.eligible})` : 'No eligible cohorts'}</p>)}
+        </section>}
+        {data.funnel && <section className="analytics-card">
+          <h2>Wishlist & purchase actions</h2>
+          <p className="hint">Detailed analytics events, including repeats. Share requests do not confirm delivery.</p>
+          <Breakdown title="Action counts" rows={data.funnel} unit="events" />
+        </section>}
         <TrafficChart daily={data.daily} metric={metric} setMetric={setMetric} />
         <div className="analytics-insights"><article><span>Average website views</span><strong>{number(Math.round(data.pageViews / data.days))}<small> / day</small></strong></article><article><span>Busiest website day</span><strong>{busiest && busiest.pageViews > 0 ? dateLabel(busiest.date) : 'No traffic yet'}</strong><small>{busiest && busiest.pageViews > 0 ? `${number(busiest.pageViews)} views` : 'Activity appears after collection begins'}</small></article><article><span>Leading referral site</span><strong>{data.referrers[0]?.name ?? 'No referral data'}</strong><small>{data.referrers[0] ? `${number(data.referrers[0].count)} opted-in events` : 'Referral details require opt-in'}</small></article></div>
         <div className="analytics-grid"><Breakdown title="Where traffic comes from" rows={data.referrers} unit="opted-in events" /><Breakdown title="Most active pages & screens" rows={data.pages} unit="events" /></div>
