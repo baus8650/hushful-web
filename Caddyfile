@@ -8,6 +8,9 @@
     encode gzip
     header X-Content-Type-Options nosniff
     redir /baby-wishlist / 301
+    handle / {
+        file_server
+    }
     handle /share/* {
         header X-Robots-Tag "noindex, nofollow"
         header Referrer-Policy no-referrer
