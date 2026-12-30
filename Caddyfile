@@ -1,0 +1,21 @@
+{
+    admin off
+    auto_https off
+}
+
+:{$PORT:3000} {
+    root * /app/dist
+    encode gzip
+    header X-Content-Type-Options nosniff
+    redir /baby-wishlist / 301
+    handle /share/* {
+        header X-Robots-Tag "noindex, nofollow"
+        header Referrer-Policy no-referrer
+        rewrite * /guest.html
+        file_server
+    }
+    handle {
+        try_files {path} {path}/ /app.html
+        file_server
+    }
+}
